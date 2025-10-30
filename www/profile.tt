@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Profile</title>
+    <link rel="stylesheet" type="text/css" href="global.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f4f8;
+            margin: 0;
+        }
+
+        .profile-container {
+            background-color: #ffffff;
+            border: 1px solid #d3d3d3;
+            border-radius: 10px;
+            padding: 30px 40px;
+            width: 600px;
+            margin: 50px auto;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #0a3d62;
+            margin-bottom: 20px;
+        }
+
+        table.profile-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table.profile-table td {
+            padding: 10px;
+            vertical-align: middle;
+        }
+
+        table.profile-table td.label-cell {
+            width: 180px;
+            font-weight: bold;
+            color: #333333;
+            text-align: right;
+        }
+
+        table.profile-table td.input-cell input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d3d3d3;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        #submit-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: #0a3d62;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        #submit-btn:hover {
+            background-color: #072f4a;
+        }
+
+        .error {
+            background-color: #ffe6e6;
+            color: #b00000;
+            border: 1px solid #ffcccc;
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    [% INCLUDE header.tt %]
+
+    <div class="profile-container">
+        <h1>Profile</h1>
+
+        [% IF error %]
+            <div class="error">
+                [% error %]
+            </div>
+        [% END %]
+
+        <form id="profile-form" method="post" action="/profile">
+            <table class="profile-table">
+                <tr>
+                    <td class="label-cell"><label for="username">Username:</label></td>
+                    <td class="input-cell"><input type="text" id="username" name="username" value="[% username %]"></td>
+                </tr>
+                <tr>
+                    <td class="label-cell"><label for="email">Email:</label></td>
+                    <td class="input-cell"><input type="email" id="email" name="email" value="[% email %]"></td>
+                </tr>
+                <tr>
+                    <td class="label-cell"><label for="password">Password:</label></td>
+                    <td class="input-cell"><input type="password" id="password" name="password" placeholder="********"></td>
+                </tr>
+            </table>
+
+            <button type="submit" id="submit-btn">Update Profile</button>
+        </form>
+    </div>
+
+    [% INCLUDE footer.tt %]
+</body>
+</html>

@@ -14,6 +14,8 @@ require "util.pl";
 # XXX pretty sure i should be dying after redirect
 
 sub MODIFY_CODE_ATTRIBUTES {
+    # NOTE: perl auto calls this function when parsing attributes;
+    #        it must return a list of unknown attributes
     my ($package, $code, @attrs) = @_;
     my @unknown;
 
@@ -27,8 +29,9 @@ sub MODIFY_CODE_ATTRIBUTES {
 }
 
 our $cgi = CGI->new;
-our $tt = Template->new()
-    or die "$Template::ERROR\n";
+our $tt = Template->new({
+    INCLUDE_PATH => 'www/'
+}) or die "$Template::ERROR\n";
 
 sub get_session {
     return CGI::Session->new("driver:file", undef, { Directory => '.cache/' })
@@ -128,8 +131,8 @@ sub do_profile : require_login {
 }
 
 sub do_404 {
-    print $cgi->header(-status => '404 Not Found', -type => 'text/plain');
-    cat("404.html");
+    print $cgi->header(-status => '404 Not Found', -type => 'text/html', -charset => 'UTF-8');
+    $tt->process('404.tt', {}) or die $tt->error();
 }
 
 # --- Routing

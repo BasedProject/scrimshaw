@@ -1,0 +1,15 @@
+<header>
+    <div class="header-left">
+        <a href="/">Scrimshaw</a>
+    </div>
+    <div class="header-center">
+        [% service_name || 'Unnamed Service' %]
+    </div>
+    <div class="header-right">
+        [% IF logged_in %]
+            <a href="/profile">Logged in as [% user_name %]</a>
+        [% ELSE %]
+            Not logged in
+        [% END %]
+    </div>
+</header>

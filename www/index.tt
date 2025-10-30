@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Scrimshaw Login</title>
+    <link rel="stylesheet" type="text/css" href="global.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f4f8;
+            margin: 0;
+        }
+
+        /* Login container */
+        .login-container {
+            background-color: #ffffff;
+            border: 1px solid #d3d3d3;
+            border-radius: 10px;
+            padding: 30px 40px;
+            width: 350px;
+            margin: 50px auto;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    [% INCLUDE header.tt %]
+
+    <div class="login-container">
+        <h1>Login</h1>
+        <div class="program-name">Scrimshaw</div>
+
+        [% IF error %]
+            <div class="error">
+                Bad username or password.
+            </div>
+        [% END %]
+
+        <form id="login-form" method="post" action="login">
+            <label for="username">Username:</label>
+            <input id="username" type="text" name="username" placeholder="Enter your username">
+
+            <label for="password">Password:</label>
+            <input id="password" type="password" name="password" placeholder="Enter your password">
+
+            <input type="submit" id="login-submit" value="Login">
+        </form>
+
+        [% INCLUDE footer.tt %]
+    </div>
+</body>
+</html>
