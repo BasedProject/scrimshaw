@@ -2,7 +2,7 @@
 
 use strict;
 use warnings;
-use attributes;
+use Scalar::Util qw(refaddr);
 use Template;
 use CGI;
 use CGI::Session;
@@ -12,17 +12,17 @@ use FindBin;
 
 require "$FindBin::Bin/util.pl";
 
-# XXX pretty sure i should be dying after redirect
+our %REQUIRE_LOGIN;
 
 sub MODIFY_CODE_ATTRIBUTES {
-    # NOTE: perl auto calls this function when parsing attributes;
-    #        it must return a list of unknown attributes
     my ($package, $code, @attrs) = @_;
     my @unknown;
 
-    for my $a (@attrs) {
-        unless ($a eq 'require_login') {
-            push @unknown, $a;
+    for my $attr (@attrs) {
+        if ($attr eq 'require_login') {
+            $REQUIRE_LOGIN{refaddr($code)} = 1;
+        } else {
+            push @unknown, $attr;
         }
     }
 
@@ -35,7 +35,7 @@ our $tt = Template->new({
 }) or die "$Template::ERROR\n";
 
 sub get_session {
-    return CGI::Session->new("driver:file", undef, { Directory => '.cache/' })
+    return CGI::Session->new("driver:file", undef, $cgi, { Directory => '.cache/' })
         || die CGI::Session->errstr;
 }
 
@@ -70,8 +70,6 @@ sub get_user {
 
     my $myuser = $sth->fetchrow_hashref;
 
-    unless ($myuser) { die; }
-
     $sth->finish;
     $dbh->disconnect;
 
@@ -92,6 +90,7 @@ sub do_login {
     if (is_authorized($username, $password)) {
         my $session = get_session();
         $session->param('user' => $username);
+        $session->param('authenticated' => 1);
         $session->flush();
         print $cgi->header(
             -location => '/profile',
@@ -108,7 +107,7 @@ sub do_login {
 }
 
 sub do_profile_update : require_login {
-    my ($user) = @_;
+    my ($user, $session) = @_;
 
     my %updates;
     if (($cgi->param('modify_username') // '') eq '1') {
@@ -135,7 +134,6 @@ sub do_profile_update : require_login {
         $dbh->disconnect;
 
         if (exists $updates{username}) {
-            my $session = get_session();
             $session->param('user' => $updates{username});
             $session->flush();
         }
@@ -148,8 +146,17 @@ sub do_profile : require_login {
     my ($user) = @_;
 
     print $cgi->header(-type => 'text/html', -charset => 'UTF-8');
-    $tt->process('profile.tt', { username => $user->{username}, email => $user->{emil} })
+    $tt->process('profile.tt', {
+        logged_in => 1,
+        username  => $user->{username},
+        email     => $user->{emil},
+    })
         or die $tt->error();
+}
+
+sub do_403 {
+    print $cgi->header(-status => '403 Forbidden', -type => 'text/html', -charset => 'UTF-8');
+    $tt->process('403.tt', {}) or die $tt->error();
 }
 
 sub do_404 {
@@ -161,17 +168,24 @@ sub do_404 {
 
 sub dispatch {
     my ($handler) = @_;
-    my @attrs = attributes::get($handler);
 
-    if (grep { $_ eq 'require_login' } @attrs) {
-        my $username = get_session()->param('user');
-        unless (defined $username) {
-            print $cgi->redirect('/login');
+    if ($REQUIRE_LOGIN{refaddr($handler)}) {
+        my $session = get_session();
+        my $username = $session->param('user');
+        my $authenticated = $session->param('authenticated')
+            || (defined $username && length $username);
+
+        unless ($authenticated && defined $username) {
+            do_403();
             return;
         }
         my $user = get_user($username);
+        unless ($user) {
+            do_403();
+            return;
+        }
 
-        $handler->($user);
+        $handler->($user, $session);
     } else {
         $handler->();
     }
@@ -190,14 +204,12 @@ my $path   = $ENV{'PATH_INFO'} // '/';
 my $method = $cgi->request_method;
 if (exists $routes{$path}) {
     if (ref $routes{$path} eq 'CODE') {
-        (noreturn(dispatch($routes{$path})))->();
+        dispatch($routes{$path});
+    } elsif (exists $routes{$path}{$method}) {
+        dispatch($routes{$path}{$method});
+    } else {
+        die();
     }
-
-    if (exists $routes{$path}{$method}) {
-        (noreturn(dispatch($routes{$path}{$method} // $routes{$path}{GET})))->();
-    }
-
-    die();
 } else {
-    (noreturn(dispatch(\&do_404)))->();
+    dispatch(\&do_404);
 }

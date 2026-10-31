@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>403 Forbidden - Scrimshaw</title>
+    <link rel="stylesheet" type="text/css" href="global.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f4f8;
+            margin: 0;
+        }
+
+        .error-container {
+            background-color: #ffffff;
+            border: 1px solid #d3d3d3;
+            border-radius: 10px;
+            padding: 50px 40px;
+            width: min(600px, calc(100% - 32px));
+            box-sizing: border-box;
+            margin: 100px auto;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .error-container h1 {
+            font-size: 60px;
+            color: #0a3d62;
+            margin-bottom: 20px;
+        }
+
+        .error-container p {
+            font-size: 20px;
+            color: #333333;
+            margin-bottom: 30px;
+        }
+
+        .error-container a {
+            display: inline-block;
+            padding: 12px 25px;
+            background-color: #0a3d62;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .error-container a:hover {
+            background-color: #072f4a;
+        }
+    </style>
+</head>
+<body>
+    [% INCLUDE header.tt %]
+
+    <div class="error-container">
+        <h1>403</h1>
+        <p>You are not authorized to view this page.</p>
+        <a href="/">Return to login</a>
+    </div>
+
+    [% INCLUDE footer.tt %]
+</body>
+</html>

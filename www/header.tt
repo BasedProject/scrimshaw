@@ -7,7 +7,7 @@
     </div>
     <div class="header-right">
         [% IF logged_in %]
-            <a href="/profile">Logged in as [% user_name %]</a>
+            <a href="/profile">Logged in as [% IF username %][% username | html %][% ELSE %]N/A[% END %]</a>
         [% ELSE %]
             Not logged in
         [% END %]
