@@ -59,6 +59,14 @@
             color: #555555;
         }
 
+        .profile-picture-preview {
+            display: block;
+            width: 96px;
+            height: 96px;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
         .profile-row input {
             width: 100%;
             min-width: 0;
@@ -163,12 +171,29 @@
 
         [% IF error %]
             <div class="error">
-                [% error %]
+                [% error | html %]
             </div>
         [% END %]
 
-        <form id="profile-form" method="post" action="/profile">
+        <form id="profile-form" method="post" action="/profile" enctype="multipart/form-data">
             <div class="profile-fields">
+                <div class="profile-row">
+                    <div class="current-field">
+                        <label for="profile-picture">Profile picture</label>
+                        [% IF has_profile_picture %]
+                            <img class="profile-picture-preview" src="/profile-picture" alt="Profile picture">
+                        [% ELSE %]
+                            <output class="current-value">N/A</output>
+                        [% END %]
+                    </div>
+                    <div class="edit-field">
+                        <div class="edit-input" id="profile-picture-edit" hidden>
+                            <input class="editable-input" type="file" id="profile-picture" name="profile_picture" accept="image/png,image/jpeg,image/gif" disabled>
+                        </div>
+                        <button type="button" class="modify-toggle" aria-expanded="false" aria-controls="profile-picture-edit">Modify</button>
+                        <input type="hidden" class="modify-marker" name="modify_profile_picture" value="0">
+                    </div>
+                </div>
                 <div class="profile-row">
                     <div class="current-field">
                         <label for="username">Username</label>

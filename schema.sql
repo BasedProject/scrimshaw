@@ -2,7 +2,9 @@ CREATE TABLE users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT UNIQUE NOT NULL,
     emil TEXT,
-    password TEXT
+    password TEXT,
+    profile_picture BLOB,
+    profile_picture_mime TEXT
 );
 
 --

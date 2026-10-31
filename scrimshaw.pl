@@ -49,6 +49,21 @@ sub get_connection {
         || die $DBI::errstr;
 }
 
+sub ensure_profile_picture_columns {
+    my $dbh = get_connection();
+    my $columns = $dbh->selectall_arrayref('PRAGMA table_info(users)', { Slice => {} });
+    my %column_names = map { $_->{name} => 1 } @$columns;
+
+    $dbh->do('ALTER TABLE users ADD COLUMN profile_picture BLOB')
+        unless $column_names{profile_picture};
+    $dbh->do('ALTER TABLE users ADD COLUMN profile_picture_mime TEXT')
+        unless $column_names{profile_picture_mime};
+
+    $dbh->disconnect;
+}
+
+ensure_profile_picture_columns();
+
 our $PASSWORD_HASHER = Crypt::PBKDF2->new(
     hash_class => 'HMACSHA2',
     hash_args => { sha_size => 256 },
@@ -101,6 +116,28 @@ sub get_user {
     $dbh->disconnect;
 
     return $myuser;
+}
+
+sub uploaded_picture_mime {
+    my ($contents) = @_;
+
+    return 'image/png' if substr($contents, 0, 8) eq "\x89PNG\r\n\x1a\n";
+    return 'image/jpeg' if substr($contents, 0, 3) eq "\xff\xd8\xff";
+    return 'image/gif' if substr($contents, 0, 6) =~ /^GIF8[79]a$/;
+    return;
+}
+
+sub render_profile_error {
+    my ($user, $error) = @_;
+
+    print $cgi->header(-status => '400 Bad Request', -type => 'text/html', -charset => 'UTF-8');
+    $tt->process('profile.tt', {
+        logged_in => 1,
+        username => $user->{username},
+        email => $user->{emil},
+        has_profile_picture => defined $user->{profile_picture} && length $user->{profile_picture},
+        error => $error,
+    }) or die $tt->error();
 }
 
 # -- End points
@@ -167,6 +204,21 @@ sub do_logout : require_login {
 sub do_profile_update : require_login {
     my ($user, $session) = @_;
 
+    my ($picture_contents, $picture_mime);
+    if (my $upload = $cgi->upload('profile_picture')) {
+        binmode $upload;
+        {
+            local $/;
+            $picture_contents = <$upload>;
+        }
+        $picture_contents //= '';
+        $picture_mime = uploaded_picture_mime($picture_contents);
+        unless (defined $picture_mime) {
+            render_profile_error($user, 'Please upload a PNG, JPG, or GIF image.');
+            return;
+        }
+    }
+
     my %updates;
     if (($cgi->param('modify_username') // '') eq '1') {
         my $new_username = $cgi->param('username');
@@ -183,12 +235,33 @@ sub do_profile_update : require_login {
         $updates{password} = hash_password($new_password) if defined $new_password;
     }
 
-    if (%updates) {
+    if (%updates || defined $picture_contents) {
         my $sql = SQL::Abstract->new;
-        my ($stmt, @bind) = $sql->update('users', \%updates, { username => $user->{username} });
-
         my $dbh = get_connection();
-        $dbh->do($stmt, undef, @bind);
+
+        my $ok = eval {
+            $dbh->begin_work;
+            if (%updates) {
+                my ($stmt, @bind) = $sql->update('users', \%updates, { username => $user->{username} });
+                $dbh->do($stmt, undef, @bind);
+            }
+            if (defined $picture_contents) {
+                my $sth = $dbh->prepare('UPDATE users SET profile_picture = ?, profile_picture_mime = ? WHERE id = ?');
+                $sth->bind_param(1, $picture_contents, DBI::SQL_BLOB);
+                $sth->bind_param(2, $picture_mime);
+                $sth->bind_param(3, $user->{id});
+                $sth->execute();
+                $sth->finish;
+            }
+            $dbh->commit;
+            1;
+        };
+        unless ($ok) {
+            my $error = $@;
+            eval { $dbh->rollback };
+            $dbh->disconnect;
+            die $error;
+        }
         $dbh->disconnect;
 
         if (exists $updates{username}) {
@@ -208,8 +281,24 @@ sub do_profile : require_login {
         logged_in => 1,
         username  => $user->{username},
         email     => $user->{emil},
+        has_profile_picture => defined $user->{profile_picture} && length $user->{profile_picture},
     })
         or die $tt->error();
+}
+
+sub do_profile_picture : require_login {
+    my ($user) = @_;
+    my $mime = $user->{profile_picture_mime} // '';
+
+    unless (defined $user->{profile_picture} && length $user->{profile_picture}
+            && $mime =~ m{\Aimage/(?:png|jpeg|gif)\z}) {
+        print $cgi->header(-status => '404 Not Found', -type => 'text/plain', -charset => 'UTF-8');
+        return;
+    }
+
+    binmode STDOUT;
+    print $cgi->header(-type => $mime, -content_length => length($user->{profile_picture}));
+    print $user->{profile_picture};
 }
 
 sub do_403 {
@@ -257,6 +346,7 @@ my %routes = (
         GET  => \&do_profile,
         POST => \&do_profile_update,
     },
+    '/profile-picture' => { GET => \&do_profile_picture },
 );
 
 my $path   = $ENV{'PATH_INFO'} // '/';
