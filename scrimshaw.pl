@@ -110,17 +110,38 @@ sub do_login {
 sub do_profile_update : require_login {
     my ($user) = @_;
 
-    for my $key (keys %$user) {
-        my $v = $cgi->param($key);
-        $user->{$key} = $v if defined $v && length $v; # XXX passwd
+    my %updates;
+    if (($cgi->param('modify_username') // '') eq '1') {
+        my $new_username = $cgi->param('username');
+        $updates{username} = $new_username if defined $new_username;
     }
 
-    my $sql = SQL::Abstract->new;
-    my ($stmt, @bind) = $sql->update('users', $user, { username => $user->{username} });
+    if (($cgi->param('modify_email') // '') eq '1') {
+        my $new_email = $cgi->param('email');
+        $updates{emil} = $new_email if defined $new_email;
+    }
 
-    my $dbh = get_connection();
-    $dbh->do($stmt, undef, @bind);
-    $dbh->disconnect;
+    if (($cgi->param('modify_password') // '') eq '1') {
+        my $new_password = $cgi->param('password');
+        $updates{password} = $new_password if defined $new_password;
+    }
+
+    if (%updates) {
+        my $sql = SQL::Abstract->new;
+        my ($stmt, @bind) = $sql->update('users', \%updates, { username => $user->{username} });
+
+        my $dbh = get_connection();
+        $dbh->do($stmt, undef, @bind);
+        $dbh->disconnect;
+
+        if (exists $updates{username}) {
+            my $session = get_session();
+            $session->param('user' => $updates{username});
+            $session->flush();
+        }
+    }
+
+    print $cgi->redirect('/profile');
 }
 
 sub do_profile : require_login {
@@ -144,7 +165,10 @@ sub dispatch {
 
     if (grep { $_ eq 'require_login' } @attrs) {
         my $username = get_session()->param('user');
-        unless ($username) { print $cgi->redirect('/login'); }
+        unless (defined $username) {
+            print $cgi->redirect('/login');
+            return;
+        }
         my $user = get_user($username);
 
         $handler->($user);

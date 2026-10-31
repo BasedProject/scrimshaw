@@ -16,7 +16,8 @@
             border: 1px solid #d3d3d3;
             border-radius: 10px;
             padding: 30px 40px;
-            width: 600px;
+            width: min(600px, calc(100% - 32px));
+            box-sizing: border-box;
             margin: 50px auto;
             box-shadow: 0 4px 12px rgba(0,0,0,0.1);
         }
@@ -27,29 +28,88 @@
             margin-bottom: 20px;
         }
 
-        table.profile-table {
-            width: 100%;
-            border-collapse: collapse;
+        .profile-fields {
+            display: grid;
+            gap: 12px;
         }
 
-        table.profile-table td {
-            padding: 10px;
-            vertical-align: middle;
+        .profile-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+            align-items: stretch;
+            gap: 16px;
+            min-height: 64px;
         }
 
-        table.profile-table td.label-cell {
-            width: 180px;
+        .current-field {
+            align-self: center;
+            min-width: 0;
+        }
+
+        .current-field label {
+            display: block;
+            margin-bottom: 6px;
             font-weight: bold;
             color: #333333;
-            text-align: right;
         }
 
-        table.profile-table td.input-cell input {
+        .current-value {
+            display: block;
+            overflow-wrap: anywhere;
+            color: #555555;
+        }
+
+        .profile-row input {
             width: 100%;
+            min-width: 0;
+            height: 40px;
+            margin-bottom: 0;
             padding: 10px;
             border: 1px solid #d3d3d3;
             border-radius: 5px;
             box-sizing: border-box;
+        }
+
+        .edit-field {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .modify-toggle {
+            grid-column: 2;
+            justify-self: end;
+            width: 84px;
+            height: 40px;
+            padding: 0 8px;
+            border: none;
+            border-radius: 4px;
+            background: #0a3d62;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .modify-toggle:hover {
+            background: #072f4a;
+        }
+
+        .edit-input {
+            grid-column: 1;
+            min-width: 0;
+        }
+
+        .edit-input[hidden] {
+            display: none;
+        }
+
+        .profile-row input::placeholder {
+            color: #b00020;
+            opacity: 1;
         }
 
         #submit-btn {
@@ -64,8 +124,24 @@
             margin-top: 20px;
         }
 
-        #submit-btn:hover {
+        #submit-btn:hover:not(:disabled) {
             background-color: #072f4a;
+        }
+
+        #submit-btn:disabled {
+            background-color: #8a969e;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 480px) {
+            .profile-container {
+                padding: 24px 20px;
+            }
+
+            .profile-row {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 8px;
+            }
         }
 
         .error {
@@ -83,7 +159,7 @@
     [% INCLUDE header.tt %]
 
     <div class="profile-container">
-        <h1>Profile</h1>
+        <h1>Welcome [% username | html %]!</h1>
 
         [% IF error %]
             <div class="error">
@@ -92,24 +168,81 @@
         [% END %]
 
         <form id="profile-form" method="post" action="/profile">
-            <table class="profile-table">
-                <tr>
-                    <td class="label-cell"><label for="username">Username:</label></td>
-                    <td class="input-cell"><input type="text" id="username" name="username" value="[% username %]"></td>
-                </tr>
-                <tr>
-                    <td class="label-cell"><label for="email">Email:</label></td>
-                    <td class="input-cell"><input type="email" id="email" name="email" value="[% email %]"></td>
-                </tr>
-                <tr>
-                    <td class="label-cell"><label for="password">Password:</label></td>
-                    <td class="input-cell"><input type="password" id="password" name="password" placeholder="********"></td>
-                </tr>
-            </table>
+            <div class="profile-fields">
+                <div class="profile-row">
+                    <div class="current-field">
+                        <label for="username">Username</label>
+                        <output class="current-value">[% IF username %][% username | html %][% ELSE %]N/A[% END %]</output>
+                    </div>
+                    <div class="edit-field">
+                        <div class="edit-input" id="username-edit" hidden>
+                            <input class="editable-input" type="text" id="username" name="username" placeholder="NOTE: leaving empty deletes value" disabled>
+                        </div>
+                        <button type="button" class="modify-toggle" aria-expanded="false" aria-controls="username-edit">Modify</button>
+                        <input type="hidden" class="modify-marker" name="modify_username" value="0">
+                    </div>
+                </div>
+                <div class="profile-row">
+                    <div class="current-field">
+                        <label for="email">Email</label>
+                        <output class="current-value">[% IF email %][% email | html %][% ELSE %]N/A[% END %]</output>
+                    </div>
+                    <div class="edit-field">
+                        <div class="edit-input" id="email-edit" hidden>
+                            <input class="editable-input" type="email" id="email" name="email" placeholder="NOTE: leaving empty deletes value" disabled>
+                        </div>
+                        <button type="button" class="modify-toggle" aria-expanded="false" aria-controls="email-edit">Modify</button>
+                        <input type="hidden" class="modify-marker" name="modify_email" value="0">
+                    </div>
+                </div>
+                <div class="profile-row">
+                    <div class="current-field">
+                        <label for="password">Password</label>
+                        <output class="current-value">N/A</output>
+                    </div>
+                    <div class="edit-field">
+                        <div class="edit-input" id="password-edit" hidden>
+                            <input class="editable-input" type="password" id="password" name="password" placeholder="NOTE: leaving empty deletes value" autocomplete="new-password" disabled>
+                        </div>
+                        <button type="button" class="modify-toggle" aria-expanded="false" aria-controls="password-edit">Modify</button>
+                        <input type="hidden" class="modify-marker" name="modify_password" value="0">
+                    </div>
+                </div>
+            </div>
 
-            <button type="submit" id="submit-btn">Update Profile</button>
+            <button type="submit" id="submit-btn" disabled>Update Profile</button>
         </form>
     </div>
+
+    <script>
+        const profileForm = document.getElementById('profile-form');
+        const submitButton = document.getElementById('submit-btn');
+
+        document.querySelectorAll('.profile-row').forEach((row) => {
+            const toggle = row.querySelector('.modify-toggle');
+            const input = row.querySelector('.editable-input');
+            const inputContainer = row.querySelector('.edit-input');
+            const marker = row.querySelector('.modify-marker');
+
+            toggle.addEventListener('click', () => {
+                const isExpanded = toggle.getAttribute('aria-expanded') === 'true';
+                toggle.setAttribute('aria-expanded', String(!isExpanded));
+                toggle.textContent = isExpanded ? 'Modify' : 'Cancel';
+                inputContainer.hidden = isExpanded;
+                input.disabled = isExpanded;
+                marker.value = isExpanded ? '0' : '1';
+                input.value = '';
+
+                updateSubmitState();
+            });
+        });
+
+        function updateSubmitState() {
+            const hasModifications = Array.from(profileForm.querySelectorAll('.modify-marker'))
+                .some((marker) => marker.value === '1');
+            submitButton.disabled = !hasModifications;
+        }
+    </script>
 
     [% INCLUDE footer.tt %]
 </body>
