@@ -1,4 +1,4 @@
-#!/usr/bin/perl
+#!/usr/bin/perl -Ilocal/lib/perl5/
 
 use strict;
 use warnings;
@@ -8,8 +8,9 @@ use CGI;
 use CGI::Session;
 use DBI;
 use SQL::Abstract;
+use FindBin;
 
-require "util.pl";
+require "$FindBin::Bin/util.pl";
 
 # XXX pretty sure i should be dying after redirect
 

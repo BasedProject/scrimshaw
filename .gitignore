@@ -1,2 +1,4 @@
+local/
 .cache/
 users.db
+cpanfile.snapshot

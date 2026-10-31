@@ -27,6 +27,25 @@ It is structured according to the script `schema.sql`.
 `.cache/` contains session tokens for all logged in users.
 Similarly, this can be read.
 
+---
+
+## Installation
+
+System dependencies:
+* sqlite3
+* lighttpd
+* carton
+
+Steps:
+```sh
+./bootstrap.sh
+./scrimshaw
+```
+
+Run `./clean-cache.sh` to remove stored sessions.
+
+---
+
 XXX: some sort of remote protocol should be supported too in the future,
 probably oauth2;
 currently i just refuse to implement user CRUD yet again for my trusted service
