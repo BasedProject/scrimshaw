@@ -1,6 +1,7 @@
 requires 'CGI';
 requires 'CGI::Session';
 requires 'Config::INI::Reader::Ordered';
+requires 'Crypt::PBKDF2';
 requires 'DBD::SQLite';
 requires 'DBI';
 requires 'SQL::Abstract';

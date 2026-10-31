@@ -9,6 +9,7 @@ use CGI::Session;
 use DBI;
 use SQL::Abstract;
 use FindBin;
+use Crypt::PBKDF2;
 
 require "$FindBin::Bin/util.pl";
 require "$FindBin::Bin/config.pl";
@@ -48,6 +49,28 @@ sub get_connection {
         || die $DBI::errstr;
 }
 
+our $PASSWORD_HASHER = Crypt::PBKDF2->new(
+    hash_class => 'HMACSHA2',
+    hash_args => { sha_size => 256 },
+    iterations => 600000,
+    salt_len => 16,
+    output_len => 32,
+);
+
+sub hash_password {
+    my ($password) = @_;
+    return $PASSWORD_HASHER->generate($password // '');
+}
+
+sub password_matches {
+    my ($stored_hash, $password) = @_;
+    return 0 unless defined $stored_hash && $stored_hash =~ /^\{X-PBKDF2\}/;
+
+    return eval {
+        $PASSWORD_HASHER->validate($stored_hash, $password // '');
+    } ? 1 : 0;
+}
+
 sub is_authorized {
     my ($username, $password) = @_;
 
@@ -61,7 +84,7 @@ sub is_authorized {
     $sth->finish;
     $dbh->disconnect;
 
-    return (defined $stored_password && $stored_password eq $password)
+    return password_matches($stored_password, $password);
 }
 
 sub get_user {
@@ -125,6 +148,22 @@ sub do_login {
     }
 }
 
+sub do_logout : require_login {
+    if (defined $cgi->cookie('CGISESSID')) {
+        my $session = get_session();
+        $session->delete();
+        $session->flush();
+    }
+
+    my $cookie = $cgi->cookie(
+        -name => 'CGISESSID',
+        -value => '',
+        -expires => '-1d',
+        -path => '/',
+    );
+    print $cgi->header(-location => '/', -cookie => $cookie);
+}
+
 sub do_profile_update : require_login {
     my ($user, $session) = @_;
 
@@ -141,7 +180,7 @@ sub do_profile_update : require_login {
 
     if (($cgi->param('modify_password') // '') eq '1') {
         my $new_password = $cgi->param('password');
-        $updates{password} = $new_password if defined $new_password;
+        $updates{password} = hash_password($new_password) if defined $new_password;
     }
 
     if (%updates) {
@@ -213,6 +252,7 @@ sub dispatch {
 my %routes = (
     '/'          => \&do_index,
     '/login'     => \&do_login,
+    '/logout'    => { POST => \&do_logout },
     '/profile'   => {
         GET  => \&do_profile,
         POST => \&do_profile_update,

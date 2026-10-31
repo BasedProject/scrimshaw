@@ -11,9 +11,7 @@ sub read_config {
     my $default_file = File::Spec->catfile($FindBin::Bin, 'config.default.ini');
     my $user_file = File::Spec->catfile($FindBin::Bin, 'config.ini');
 
-    my %whitelist = map { $_ => 1 } qw(
-        salt
-    );
+    my %whitelist;
 
     my @config_array;
     push @config_array, @{ Config::INI::Reader::Ordered->read_file($default_file) };
