@@ -11,6 +11,10 @@ use SQL::Abstract;
 use FindBin;
 
 require "$FindBin::Bin/util.pl";
+require "$FindBin::Bin/config.pl";
+
+our $GLOBAL_CONFIG;
+Scrimshaw::Config::read_config();
 
 our %REQUIRE_LOGIN;
 

@@ -2,3 +2,4 @@ local/
 .cache/
 users.db
 cpanfile.snapshot
+config.ini
