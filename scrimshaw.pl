@@ -49,21 +49,6 @@ sub get_connection {
         || die $DBI::errstr;
 }
 
-sub ensure_profile_picture_columns {
-    my $dbh = get_connection();
-    my $columns = $dbh->selectall_arrayref('PRAGMA table_info(users)', { Slice => {} });
-    my %column_names = map { $_->{name} => 1 } @$columns;
-
-    $dbh->do('ALTER TABLE users ADD COLUMN profile_picture BLOB')
-        unless $column_names{profile_picture};
-    $dbh->do('ALTER TABLE users ADD COLUMN profile_picture_mime TEXT')
-        unless $column_names{profile_picture_mime};
-
-    $dbh->disconnect;
-}
-
-ensure_profile_picture_columns();
-
 our $PASSWORD_HASHER = Crypt::PBKDF2->new(
     hash_class => 'HMACSHA2',
     hash_args => { sha_size => 256 },
@@ -230,6 +215,16 @@ sub do_profile_update : require_login {
         $updates{emil} = $new_email if defined $new_email;
     }
 
+    if (($cgi->param('modify_phone') // '') eq '1') {
+        my $new_phone = $cgi->param('phone');
+        $updates{phone} = $new_phone if defined $new_phone;
+    }
+
+    if (($cgi->param('modify_ssh_public_key') // '') eq '1') {
+        my $new_ssh_public_key = $cgi->param('ssh_public_key');
+        $updates{ssh_public_key} = $new_ssh_public_key if defined $new_ssh_public_key;
+    }
+
     if (($cgi->param('modify_password') // '') eq '1') {
         my $new_password = $cgi->param('password');
         $updates{password} = hash_password($new_password) if defined $new_password;
@@ -281,6 +276,8 @@ sub do_profile : require_login {
         logged_in => 1,
         username  => $user->{username},
         email     => $user->{emil},
+        phone     => $user->{phone},
+        ssh_public_key => $user->{ssh_public_key},
         has_profile_picture => defined $user->{profile_picture} && length $user->{profile_picture},
     })
         or die $tt->error();

@@ -4,7 +4,9 @@ CREATE TABLE users (
     emil TEXT,
     password TEXT,
     profile_picture BLOB,
-    profile_picture_mime TEXT
+    profile_picture_mime TEXT,
+    phone TEXT,
+    ssh_public_key TEXT
 );
 
 --

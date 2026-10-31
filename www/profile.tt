@@ -78,6 +78,18 @@
             box-sizing: border-box;
         }
 
+        .profile-row textarea {
+            width: 100%;
+            min-width: 0;
+            min-height: 96px;
+            margin: 0;
+            padding: 10px;
+            border: 1px solid #d3d3d3;
+            border-radius: 5px;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+
         .edit-field {
             display: grid;
             grid-template-columns: minmax(0, 1fr) auto;
@@ -231,6 +243,32 @@
                         </div>
                         <button type="button" class="modify-toggle" aria-expanded="false" aria-controls="password-edit">Modify</button>
                         <input type="hidden" class="modify-marker" name="modify_password" value="0">
+                    </div>
+                </div>
+                <div class="profile-row">
+                    <div class="current-field">
+                        <label for="phone">Phone</label>
+                        <output class="current-value">[% IF phone %][% phone | html %][% ELSE %]N/A[% END %]</output>
+                    </div>
+                    <div class="edit-field">
+                        <div class="edit-input" id="phone-edit" hidden>
+                            <input class="editable-input" type="text" id="phone" name="phone" placeholder="NOTE: leaving empty deletes value" disabled>
+                        </div>
+                        <button type="button" class="modify-toggle" aria-expanded="false" aria-controls="phone-edit">Modify</button>
+                        <input type="hidden" class="modify-marker" name="modify_phone" value="0">
+                    </div>
+                </div>
+                <div class="profile-row">
+                    <div class="current-field">
+                        <label for="ssh-public-key">SSH public key</label>
+                        <output class="current-value">[% IF ssh_public_key %][% ssh_public_key | html %][% ELSE %]N/A[% END %]</output>
+                    </div>
+                    <div class="edit-field">
+                        <div class="edit-input" id="ssh-public-key-edit" hidden>
+                            <textarea class="editable-input" id="ssh-public-key" name="ssh_public_key" rows="3" placeholder="Public key" disabled></textarea>
+                        </div>
+                        <button type="button" class="modify-toggle" aria-expanded="false" aria-controls="ssh-public-key-edit">Modify</button>
+                        <input type="hidden" class="modify-marker" name="modify_ssh_public_key" value="0">
                     </div>
                 </div>
             </div>
