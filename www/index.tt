@@ -21,6 +21,21 @@
             margin: 50px auto;
             box-shadow: 0 4px 12px rgba(0,0,0,0.1);
         }
+
+        .success {
+            background-color: #e8f5e9;
+            color: #1b5e20;
+            border: 1px solid #a5d6a7;
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .profile-link {
+            display: block;
+            text-align: center;
+        }
     </style>
 </head>
 <body>
@@ -30,21 +45,26 @@
         <h1>Login</h1>
         <div class="program-name">Scrimshaw</div>
 
-        [% IF error %]
-            <div class="error">
-                Bad username or password.
-            </div>
+        [% IF logged_in %]
+            <div class="success">Already logged in</div>
+            <a class="profile-link" href="/profile">View my profile</a>
+        [% ELSE %]
+            [% IF error %]
+                <div class="error">
+                    Bad username or password.
+                </div>
+            [% END %]
+
+            <form id="login-form" method="post" action="login">
+                <label for="username">Username:</label>
+                <input id="username" type="text" name="username" placeholder="Enter your username">
+
+                <label for="password">Password:</label>
+                <input id="password" type="password" name="password" placeholder="Enter your password">
+
+                <input type="submit" id="login-submit" value="Login">
+            </form>
         [% END %]
-
-        <form id="login-form" method="post" action="login">
-            <label for="username">Username:</label>
-            <input id="username" type="text" name="username" placeholder="Enter your username">
-
-            <label for="password">Password:</label>
-            <input id="password" type="password" name="password" placeholder="Enter your password">
-
-            <input type="submit" id="login-submit" value="Login">
-        </form>
 
         [% INCLUDE footer.tt %]
     </div>

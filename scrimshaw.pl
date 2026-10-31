@@ -82,8 +82,23 @@ sub get_user {
 
 # -- End points
 sub do_index {
+    my %vars;
+    if (defined $cgi->cookie('CGISESSID')) {
+        my $session = get_session();
+        my $username = $session->param('user');
+        my $authenticated = $session->param('authenticated')
+            || (defined $username && length $username);
+
+        if ($authenticated && defined $username) {
+            my $user = get_user($username);
+            if ($user) {
+                %vars = (logged_in => 1, username => $user->{username});
+            }
+        }
+    }
+
     print $cgi->header(-type => 'text/html', -charset => 'UTF-8');
-    $tt->process('index.tt')
+    $tt->process('index.tt', \%vars)
         or die $tt->error();
 }
 
