@@ -43,3 +43,22 @@ Steps:
 ```
 
 Run `./clean-cache.sh` to remove stored sessions.
+
+## Configuration
+
+Configuration is primarily accomplished through `config.ini`.
+
+`config.default.ini` contains the default options and is actually read at start up.
+You are recommended to not touch it,
+instead write `config.ini` which automatically overrides it.
+
+Available options:
+- **core**: generic settings
+    * *www-folder*: folder to read frontend files from.
+      Allows for basic theming without changing tracked files.
+- **user-fields**: disable or enable user data fields.
+  Disabling is temporary, it does not effect the database state.
+    * *profile-picture*
+    * *email*
+    * *phone*
+    * *ssh-public-key*

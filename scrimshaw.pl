@@ -37,7 +37,7 @@ sub MODIFY_CODE_ATTRIBUTES {
 
 our $cgi = CGI->new;
 our $tt = Template->new({
-    INCLUDE_PATH => 'www/'
+    INCLUDE_PATH => $GLOBAL_CONFIG->{core}{'www-folder'}
 }) or die "$Template::ERROR\n";
 
 sub get_session {

@@ -11,8 +11,10 @@ sub read_config {
     my @optional_fields = qw(profile-picture email phone ssh-public-key);
     my %whitelist = map { $_ => 1 } @optional_fields;
     my $config = {
+        core => { 'www-folder' => 'www/' },
         'user-fields' => { map { $_ => 1 } @optional_fields },
     };
+    my %core_whitelist = ('www-folder' => 1);
     my $default_file = File::Spec->catfile($FindBin::Bin, 'config.default.ini');
     my $user_file = File::Spec->catfile($FindBin::Bin, 'config.ini');
 
@@ -22,16 +24,27 @@ sub read_config {
 
     for my $pair (@config_array) {
         my ($section, $keys) = @$pair;
-        next unless $section eq 'user-fields';
-
-        for my $key (keys %$keys) {
-            die "Unknown key in [user-fields]: $key\n" unless $whitelist{$key};
-            my $value = lc $keys->{$key};
-            die "[user-fields] $key must be true or false\n"
-                unless $value eq 'true' || $value eq 'false';
-            $config->{'user-fields'}{$key} = $value eq 'true' ? 1 : 0;
+        if ($section eq 'core') {
+            for my $key (keys %$keys) {
+                die "Unknown key in [core]: $key\n" unless $core_whitelist{$key};
+                die "[core] $key must not be empty\n" unless length $keys->{$key};
+                $config->{core}{$key} = $keys->{$key};
+            }
+        } elsif ($section eq 'user-fields') {
+            for my $key (keys %$keys) {
+                die "Unknown key in [user-fields]: $key\n" unless $whitelist{$key};
+                my $value = lc $keys->{$key};
+                die "[user-fields] $key must be true or false\n"
+                    unless $value eq 'true' || $value eq 'false';
+                $config->{'user-fields'}{$key} = $value eq 'true' ? 1 : 0;
+            }
         }
     }
+
+    $config->{core}{'www-folder'} = File::Spec->rel2abs(
+        $config->{core}{'www-folder'},
+        $FindBin::Bin,
+    );
 
     $main::GLOBAL_CONFIG = $config;
     return $config;
