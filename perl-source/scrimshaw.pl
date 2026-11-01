@@ -1,7 +1,10 @@
-#!/usr/bin/perl -Ilocal/lib/perl5/
+#!/usr/bin/perl
 
 use strict;
 use warnings;
+use FindBin;
+use lib "$FindBin::Bin/../local/lib/perl5";
+use File::Spec;
 use feature 'signatures';
 use Scalar::Util qw(refaddr);
 use Template;
@@ -9,8 +12,10 @@ use CGI;
 use CGI::Session;
 use DBI;
 use SQL::Abstract;
-use FindBin;
 use Crypt::PBKDF2;
+
+my $PROJECT_ROOT = File::Spec->rel2abs(File::Spec->catdir($FindBin::Bin, File::Spec->updir));
+chdir $PROJECT_ROOT or die "Cannot change to project root '$PROJECT_ROOT': $!";
 
 require "$FindBin::Bin/util.pl";
 require "$FindBin::Bin/config.pl";

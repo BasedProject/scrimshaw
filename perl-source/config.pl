@@ -8,6 +8,7 @@ use FindBin;
 use Config::INI::Reader::Ordered;
 
 sub read_config {
+    my $project_root = File::Spec->rel2abs(File::Spec->catdir($FindBin::Bin, File::Spec->updir));
     my @optional_fields = qw(profile-picture email phone ssh-public-key);
     my %whitelist = map { $_ => 1 } @optional_fields;
     my $config = {
@@ -15,8 +16,8 @@ sub read_config {
         'user-fields' => { map { $_ => 1 } @optional_fields },
     };
     my %core_whitelist = ('www-folder' => 1);
-    my $default_file = File::Spec->catfile($FindBin::Bin, 'config.default.ini');
-    my $user_file = File::Spec->catfile($FindBin::Bin, 'config.ini');
+    my $default_file = File::Spec->catfile($project_root, 'config.default.ini');
+    my $user_file = File::Spec->catfile($project_root, 'config.ini');
 
     my @config_array;
     push @config_array, @{ Config::INI::Reader::Ordered->read_file($default_file) };
@@ -43,7 +44,7 @@ sub read_config {
 
     $config->{core}{'www-folder'} = File::Spec->rel2abs(
         $config->{core}{'www-folder'},
-        $FindBin::Bin,
+        $project_root,
     );
 
     $main::GLOBAL_CONFIG = $config;
