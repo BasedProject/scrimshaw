@@ -119,7 +119,7 @@ sub render_profile_error ($user, $error) {
     $tt->process('profile.tt', {
         logged_in => 1,
         username => $user->{username},
-        email => $user->{emil},
+        email => $user->{email},
         phone => $user->{phone},
         ssh_public_key => $user->{ssh_public_key},
         show_profile_picture => Scrimshaw::Config::user_field_enabled('profile-picture'),
@@ -221,7 +221,7 @@ sub do_profile_update : require_login {
     if (Scrimshaw::Config::user_field_enabled('email')
             && ($cgi->param('modify_email') // '') eq '1') {
         my $new_email = $cgi->param('email');
-        $updates{emil} = $new_email if defined $new_email;
+        $updates{email} = $new_email if defined $new_email;
     }
 
     if (Scrimshaw::Config::user_field_enabled('phone')
@@ -286,7 +286,7 @@ sub do_profile : require_login {
     $tt->process('profile.tt', {
         logged_in => 1,
         username  => $user->{username},
-        email     => $user->{emil},
+        email     => $user->{email},
         phone     => $user->{phone},
         ssh_public_key => $user->{ssh_public_key},
         show_profile_picture => Scrimshaw::Config::user_field_enabled('profile-picture'),

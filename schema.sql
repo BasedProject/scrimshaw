@@ -1,7 +1,7 @@
 CREATE TABLE users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT UNIQUE NOT NULL,
-    emil TEXT,
+    email TEXT,
     password TEXT,
     profile_picture BLOB,
     profile_picture_mime TEXT,
@@ -12,7 +12,7 @@ CREATE TABLE users (
 --
 --
 INSERT INTO users
-        ( 'username', 'emil', 'password')
+        ( 'username', 'email', 'password')
     VALUES
         ( 'anon', 'anon@anon.anon', '{X-PBKDF2}HMACSHA2+256:AAknwA:Hwm/kOXAcNgEyl+ltfjsxw==:HYToD4qnJWR4C4GicSYnPqVY1bvzftWJKzrtQh/zAj4=' )
 ;
