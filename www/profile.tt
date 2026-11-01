@@ -189,6 +189,7 @@
 
         <form id="profile-form" method="post" action="/profile" enctype="multipart/form-data">
             <div class="profile-fields">
+                [% IF show_profile_picture %]
                 <div class="profile-row">
                     <div class="current-field">
                         <label for="profile-picture">Profile picture</label>
@@ -206,6 +207,7 @@
                         <input type="hidden" class="modify-marker" name="modify_profile_picture" value="0">
                     </div>
                 </div>
+                [% END %]
                 <div class="profile-row">
                     <div class="current-field">
                         <label for="username">Username</label>
@@ -219,6 +221,7 @@
                         <input type="hidden" class="modify-marker" name="modify_username" value="0">
                     </div>
                 </div>
+                [% IF show_email %]
                 <div class="profile-row">
                     <div class="current-field">
                         <label for="email">Email</label>
@@ -232,6 +235,7 @@
                         <input type="hidden" class="modify-marker" name="modify_email" value="0">
                     </div>
                 </div>
+                [% END %]
                 <div class="profile-row">
                     <div class="current-field">
                         <label for="password">Password</label>
@@ -245,6 +249,7 @@
                         <input type="hidden" class="modify-marker" name="modify_password" value="0">
                     </div>
                 </div>
+                [% IF show_phone %]
                 <div class="profile-row">
                     <div class="current-field">
                         <label for="phone">Phone</label>
@@ -258,6 +263,8 @@
                         <input type="hidden" class="modify-marker" name="modify_phone" value="0">
                     </div>
                 </div>
+                [% END %]
+                [% IF show_ssh_public_key %]
                 <div class="profile-row">
                     <div class="current-field">
                         <label for="ssh-public-key">SSH public key</label>
@@ -271,6 +278,7 @@
                         <input type="hidden" class="modify-marker" name="modify_ssh_public_key" value="0">
                     </div>
                 </div>
+                [% END %]
             </div>
 
             <button type="submit" id="submit-btn" disabled>Update Profile</button>

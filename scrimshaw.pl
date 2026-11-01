@@ -2,6 +2,7 @@
 
 use strict;
 use warnings;
+use feature 'signatures';
 use Scalar::Util qw(refaddr);
 use Template;
 use CGI;
@@ -57,13 +58,11 @@ our $PASSWORD_HASHER = Crypt::PBKDF2->new(
     output_len => 32,
 );
 
-sub hash_password {
-    my ($password) = @_;
+sub hash_password ($password) {
     return $PASSWORD_HASHER->generate($password // '');
 }
 
-sub password_matches {
-    my ($stored_hash, $password) = @_;
+sub password_matches ($stored_hash, $password) {
     return 0 unless defined $stored_hash && $stored_hash =~ /^\{X-PBKDF2\}/;
 
     return eval {
@@ -103,23 +102,25 @@ sub get_user {
     return $myuser;
 }
 
-sub uploaded_picture_mime {
-    my ($contents) = @_;
-
+sub uploaded_picture_mime ($contents) {
     return 'image/png' if substr($contents, 0, 8) eq "\x89PNG\r\n\x1a\n";
     return 'image/jpeg' if substr($contents, 0, 3) eq "\xff\xd8\xff";
     return 'image/gif' if substr($contents, 0, 6) =~ /^GIF8[79]a$/;
     return;
 }
 
-sub render_profile_error {
-    my ($user, $error) = @_;
-
+sub render_profile_error ($user, $error) {
     print $cgi->header(-status => '400 Bad Request', -type => 'text/html', -charset => 'UTF-8');
     $tt->process('profile.tt', {
         logged_in => 1,
         username => $user->{username},
         email => $user->{emil},
+        phone => $user->{phone},
+        ssh_public_key => $user->{ssh_public_key},
+        show_profile_picture => Scrimshaw::Config::user_field_enabled('profile-picture'),
+        show_email => Scrimshaw::Config::user_field_enabled('email'),
+        show_phone => Scrimshaw::Config::user_field_enabled('phone'),
+        show_ssh_public_key => Scrimshaw::Config::user_field_enabled('ssh-public-key'),
         has_profile_picture => defined $user->{profile_picture} && length $user->{profile_picture},
         error => $error,
     }) or die $tt->error();
@@ -190,17 +191,19 @@ sub do_profile_update : require_login {
     my ($user, $session) = @_;
 
     my ($picture_contents, $picture_mime);
-    if (my $upload = $cgi->upload('profile_picture')) {
-        binmode $upload;
-        {
-            local $/;
-            $picture_contents = <$upload>;
-        }
-        $picture_contents //= '';
-        $picture_mime = uploaded_picture_mime($picture_contents);
-        unless (defined $picture_mime) {
-            render_profile_error($user, 'Please upload a PNG, JPG, or GIF image.');
-            return;
+    if (Scrimshaw::Config::user_field_enabled('profile-picture')) {
+        if (my $upload = $cgi->upload('profile_picture')) {
+            binmode $upload;
+            {
+                local $/;
+                $picture_contents = <$upload>;
+            }
+            $picture_contents //= '';
+            $picture_mime = uploaded_picture_mime($picture_contents);
+            unless (defined $picture_mime) {
+                render_profile_error($user, 'Please upload a PNG, JPG, or GIF image.');
+                return;
+            }
         }
     }
 
@@ -210,17 +213,20 @@ sub do_profile_update : require_login {
         $updates{username} = $new_username if defined $new_username;
     }
 
-    if (($cgi->param('modify_email') // '') eq '1') {
+    if (Scrimshaw::Config::user_field_enabled('email')
+            && ($cgi->param('modify_email') // '') eq '1') {
         my $new_email = $cgi->param('email');
         $updates{emil} = $new_email if defined $new_email;
     }
 
-    if (($cgi->param('modify_phone') // '') eq '1') {
+    if (Scrimshaw::Config::user_field_enabled('phone')
+            && ($cgi->param('modify_phone') // '') eq '1') {
         my $new_phone = $cgi->param('phone');
         $updates{phone} = $new_phone if defined $new_phone;
     }
 
-    if (($cgi->param('modify_ssh_public_key') // '') eq '1') {
+    if (Scrimshaw::Config::user_field_enabled('ssh-public-key')
+            && ($cgi->param('modify_ssh_public_key') // '') eq '1') {
         my $new_ssh_public_key = $cgi->param('ssh_public_key');
         $updates{ssh_public_key} = $new_ssh_public_key if defined $new_ssh_public_key;
     }
@@ -278,16 +284,20 @@ sub do_profile : require_login {
         email     => $user->{emil},
         phone     => $user->{phone},
         ssh_public_key => $user->{ssh_public_key},
+        show_profile_picture => Scrimshaw::Config::user_field_enabled('profile-picture'),
+        show_email => Scrimshaw::Config::user_field_enabled('email'),
+        show_phone => Scrimshaw::Config::user_field_enabled('phone'),
+        show_ssh_public_key => Scrimshaw::Config::user_field_enabled('ssh-public-key'),
         has_profile_picture => defined $user->{profile_picture} && length $user->{profile_picture},
     })
         or die $tt->error();
 }
 
-sub do_profile_picture : require_login {
-    my ($user) = @_;
+sub do_profile_picture : require_login ($user) {
     my $mime = $user->{profile_picture_mime} // '';
 
-    unless (defined $user->{profile_picture} && length $user->{profile_picture}
+    unless (Scrimshaw::Config::user_field_enabled('profile-picture')
+            && defined $user->{profile_picture} && length $user->{profile_picture}
             && $mime =~ m{\Aimage/(?:png|jpeg|gif)\z}) {
         print $cgi->header(-status => '404 Not Found', -type => 'text/plain', -charset => 'UTF-8');
         return;
